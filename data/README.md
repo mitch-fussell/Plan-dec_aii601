@@ -5,7 +5,7 @@ All prices in USD. Two files, ready to load into the CSP model:
 - `hotels_june.csv`: one price per night per city, for one room (covers both travelers).
 - `fares.csv`: one fare per person for each city pair and mode. Multiply by 2 for both travelers. Treat fares as the same in both directions.
 
-**Budget:** $4,000 total for both travelers. In the model: sum of nightly room prices + 2 x sum of per-person fares <= 4000.
+**Budget:** $3,500 total for both travelers. In the model: sum of nightly room prices + 2 x sum of per-person fares <= 3500.
 
 ## How the numbers were chosen
 
@@ -21,7 +21,7 @@ All prices in USD. Two files, ready to load into the CSP model:
 
 ## Sanity check
 
-A brute-force search over every valid itinerary, using the trip rules (Dublin nights 1-2, Rome nights 9-10, Amsterdam night 13, Paris most nights, each city in one block), found 18 valid itineraries, and **all 18 fit the $4,000 budget**. The cheapest costs **$3,096 for two**: Dublin 2 nights, Paris 6, Rome 2, Prague 2, Amsterdam 1. Travel is flight Dublin to Paris, train Paris to Rome (about 14.5 hours), flight Rome to Prague, and train Prague to Amsterdam.
+A brute-force search over every valid itinerary, using the trip rules from `problem.md` (13 nights; Dublin night 1 only; Rome nights 9-10; Amsterdam last, including night 13; Paris more nights than any other city; each city in one block; cheapest mode on each leg), found 30 valid itineraries, and **20 of them fit the $3,500 budget**. The cheapest costs **$3,128 for two**: Dublin 1 night, Paris 7, Rome 2, Prague 2, Amsterdam 1. Travel is flight Dublin to Paris, train Paris to Rome (about 14.5 hours), flight Rome to Prague, and train Prague to Amsterdam.
 
 ## Sources
 
