@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>European Vacation Planner: how the project works</title>
+<style>
+:root{
+  --bg:#faf8f4;--card:#fff;--ink:#1f2430;--mute:#667085;--line:#e4e0d8;
+  --dublin:#2a9d6f;--amsterdam:#e07a2f;--prague:#8a63d2;--rome:#d6455d;--paris:#2f6fdb;
+  --accent:#2f6fdb;--ok:#1b8a55;--bad:#c93a3a;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#14171d;--card:#1d222b;--ink:#eceff4;--mute:#9aa3b2;--line:#2c3340;
+  --dublin:#43c08c;--amsterdam:#f09a54;--prague:#a98ae6;--rome:#ef6c82;--paris:#6aa0ff;--accent:#6aa0ff;--ok:#43c08c;--bad:#ff7b7b}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header.hero{padding:48px 20px 28px;max-width:1000px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:18px;max-width:760px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav div{max-width:1000px;margin:0 auto;padding:8px 20px;display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+nav a:hover{border-color:var(--accent)}
+main{max-width:1000px;margin:0 auto;padding:0 20px 80px}
+section{margin-top:44px}
+h2{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 18px;max-width:760px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.big{font-size:32px;font-weight:700;letter-spacing:-.02em}
+.small{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;color:#fff}
+.dublin{background:var(--dublin)}.amsterdam{background:var(--amsterdam)}.prague{background:var(--prague)}.rome{background:var(--rome)}.paris{background:var(--paris)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:8px}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+/* pipeline */
+.pipe{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.node{flex:1 1 150px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px}
+.node b{display:block;margin-bottom:2px}
+.arrow{align-self:center;color:var(--mute);font-size:22px}
+.tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+/* rules */
+ol.rules{margin:0;padding-left:22px}
+ol.rules li{margin:6px 0}
+/* timeline */
+.tl{display:flex;border-radius:10px;overflow:hidden;height:58px;margin:10px 0 4px}
+.tl div{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;border-right:2px solid var(--card);min-width:0}
+.tl div span{font-weight:400;font-size:11px;opacity:.92}
+.ticks{display:flex;font-size:11px;color:var(--mute)}
+.ticks div{text-align:center;flex:1}
+.legs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.leg{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin-top:6px}
+.stack div{height:100%}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+/* builder */
+.nights{display:grid;grid-template-columns:repeat(13,1fr);gap:4px}
+.cell{border-radius:8px;padding:6px 0;text-align:center;color:#fff;font-size:11px;font-weight:700;cursor:pointer;user-select:none;min-height:46px;display:flex;flex-direction:column;justify-content:center;border:2px solid transparent}
+.cell.empty{background:var(--line);color:var(--mute)}
+.cell small{font-weight:400;font-size:10px;opacity:.9}
+.legrow{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;margin-top:4px}
+.legbtn{font-size:10px;text-align:center;border:1px dashed var(--line);border-radius:6px;padding:2px 0;cursor:pointer;color:var(--mute);min-height:20px;overflow:hidden}
+.checks{list-style:none;padding:0;margin:14px 0 0}
+.checks li{padding:4px 0;font-size:14px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.meter{height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin:6px 0}
+.meter div{height:100%;background:var(--accent);transition:width .25s}
+.meter.over div{background:var(--bad)}
+/* domains */
+.dom{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;font-size:10px}
+.dcol{border:1px solid var(--line);border-radius:8px;padding:3px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.dcol.next{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.dcol .h{text-align:center;color:var(--mute);font-size:10px}
+.dchip{border-radius:4px;color:#fff;text-align:center;padding:2px 0;font-size:10px;overflow:hidden}
+.dchip.pruned{background:transparent!important;color:var(--mute);text-decoration:line-through;opacity:.45}
+.dchip.pick{cursor:pointer;outline:2px solid transparent}
+.dchip.pick:hover{outline-color:var(--ink)}
+.dchip.set{outline:2px solid var(--ink)}
+.msg{min-height:24px;margin-top:10px;font-size:14px}
+/* bars */
+.barrow{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bar{height:20px;border-radius:4px;background:var(--accent)}
+.bar.fc{background:var(--ok)}
+.bar.mute{background:var(--mute)}
+@media (max-width:640px){.barrow{grid-template-columns:100px 1fr 70px}.nights,.legrow,.dom{grid-template-columns:repeat(13,minmax(24px,1fr));overflow-x:auto}}
+.note{border-left:4px solid var(--accent);padding:8px 14px;background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:0 8px 8px 0;margin-top:14px;font-size:14px}
+code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="tag">Final project · AI planning</div>
+  <h1>Planning a 14-day European vacation</h1>
+  <p class="sub">The same trip-planning problem is written once in PDDL, then solved by a planner and by three flavours of constraint search. Scroll down, or use the links, to see the trip, the rules, how the search works and how the methods compare.</p>
+</header>
+<nav><div>
+  <a href="#overview">Big picture</a><a href="#rules">The rules</a><a href="#trip">The answer</a><a href="#builder">Try it yourself</a><a href="#csp">How the CSP works</a><a href="#results">Results</a><a href="#status">Status</a>
+</div></nav>
+
+<main>
+
+<section id="overview">
+  <h2>The big picture</h2>
+  <p class="lead">Two travelers have $3,500 and 14 days to see five cities. Which order, how long in each city, and which transport on every leg? The project answers with several methods and checks they agree.</p>
+  <div class="pipe">
+    <div class="node"><span class="tag">Step 1 · data</span><b>Prices (CSV)</b><span class="small">Hotels per night for 5 cities; fares for every city pair by plane, train, bus. Each row has a source link.</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><span class="tag">Step 2 · model</span><b>PDDL files</b><span class="small"><code>travel_plan_domain.pddl</code> defines actions <code>stay</code> and <code>travel</code>; the problem file holds the prices.</span></div>
+    <div class="arrow">→</div>
+    <div class="node" style="flex:2 1 280px"><span class="tag">Step 3 · solve (same problem, different solvers)</span>
+      <b>Planner vs. CSP</b>
+      <span class="small"><b style="display:inline;color:var(--ink)">Baseline:</b> ENHSP planner reads the PDDL directly.<br>
+      <b style="display:inline;color:var(--ink)">CSP:</b> <code>csp_model.py</code> reads the same PDDL via unified-planning and builds variables and constraints, solved by backtracking, forward checking (and CP-SAT, planned).</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><span class="tag">Step 4 · check</span><b>VAL validator</b><span class="small">Confirms a plan is legal for the PDDL and costs what the solver claims.</span></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><div class="big">$3,128</div><div class="small">cheapest valid plan, found by ENHSP and by both branch-and-bound CSP solvers</div></div>
+    <div class="card"><div class="big">13 + 12</div><div class="small">CSP variables: a city for each of 13 nights, a transport mode for each of 12 gaps between nights</div></div>
+    <div class="card"><div class="big">1,467 vs 15,576</div><div class="small">search nodes to find the cheapest plan: forward checking vs plain backtracking</div></div>
+  </div>
+</section>
+
+<section id="rules">
+  <h2>The problem: 8 rules and a budget</h2>
+  <p class="lead">Day <i>k</i> is the city where you sleep on night <i>k</i>. Nights 1 to 13 are in hotels; day 14 is the flight home from Amsterdam.</p>
+  <div class="grid g2">
+    <div class="card">
+      <ol class="rules">
+        <li>14 days: arrive day 1, fly home day 14 (13 hotel nights)</li>
+        <li>Land in Dublin on day 1</li>
+        <li>Fly home from Amsterdam, so night 13 is Amsterdam</li>
+        <li>Visit Dublin, Amsterdam, Prague, Rome, Paris, each once as one unbroken block</li>
+        <li>Budget $3,500 total for lodging and transport, both travelers</li>
+        <li>More nights in Paris than in any other city</li>
+        <li>At most 1 night in Dublin (so exactly night 1)</li>
+        <li>In Rome on nights 9 and 10</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>How cost is computed</b>
+      <p class="small" style="margin:6px 0 10px">cost = sum of nightly room prices + 2 × sum of per-person fares</p>
+      <b class="small">Hotel price per night (one room)</b>
+      <div id="hotelList" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px"></div>
+      <b class="small">Cheapest one-way fare per person between each pair</b>
+      <div id="fareTable" style="margin-top:6px"></div>
+    </div>
+  </div>
+</section>
+
+<section id="trip">
+  <h2>The answer: the cheapest valid itinerary</h2>
+  <p class="lead">The cheapest plan spends a lot of time in Paris (rule 6) and takes a cheap train from Paris to Rome. The first plan the simple search finds is also valid, but costs $360 more.</p>
+  <div class="card">
+    <div class="row">
+      <button id="btnBest" class="on">Cheapest plan · $3,128</button>
+      <button id="btnFirst">First plan found · $3,488</button>
+    </div>
+    <div id="tripView"></div>
+  </div>
+</section>
+
+<section id="builder">
+  <h2>Try it yourself</h2>
+  <p class="lead">Click a night to cycle its city. Click a gap marker under the nights to change the transport on that leg. The checker applies the same rules as the solver.</p>
+  <div class="card">
+    <div class="row">
+      <button id="pBest">Load cheapest plan</button><button id="pFirst">Load first plan</button><button id="pClear">Clear</button>
+    </div>
+    <div class="small" style="margin-bottom:4px">Night 1 → 13 (click to change city)</div>
+    <div class="nights" id="bNights"></div>
+    <div class="small" style="margin:10px 0 0">Transport between nights (click to cycle options)</div>
+    <div class="legrow" id="bLegs"></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div>
+        <div class="row" style="margin-bottom:0"><b id="bCost" class="big">$0</b><span class="small">of $3,500</span></div>
+        <div class="meter" id="bMeter"><div style="width:0"></div></div>
+        <div class="small" id="bBreak"></div>
+      </div>
+      <ul class="checks" id="bChecks" style="margin:0"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="csp">
+  <h2>How the CSP works</h2>
+  <p class="lead">A constraint satisfaction problem (CSP) has <b>variables</b>, a <b>domain</b> of possible values for each, and <b>constraints</b> that rule out combinations. The solver assigns variables one at a time.</p>
+  <div class="grid g3">
+    <div class="card"><b>Variables</b><p class="small">night1 … night13 (which city)<br>mode1 … mode12 (stay, plane, train, bus)</p></div>
+    <div class="card"><b>Domains</b><p class="small">Each night: Dublin, Amsterdam, Prague, Rome, Paris.<br>Each mode: stay or one of 3 transports.</p></div>
+    <div class="card"><b>11 constraints</b><p class="small">Arrive in Dublin · leave from Amsterdam · Rome on 9 and 10 · ≤1 Dublin night · unbroken city blocks · every city visited · Paris most · route exists · stay means same city · budget</p></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <b>Backtracking vs. forward checking, side by side</b>
+    <p class="small" style="margin:4px 0 10px">Assign nights in order by clicking a value for the highlighted night. (This demo shows only the city variables and the main trip rules.)</p>
+    <div class="row">
+      <button id="mBT" class="on">Plain backtracking</button><button id="mFC">Forward checking</button><button id="dReset">Reset</button>
+      <span class="small" id="dStats"></span>
+    </div>
+    <div class="dom" id="domGrid"></div>
+    <div class="msg" id="dMsg"></div>
+    <div class="note" id="dExplain"></div>
+  </div>
+</section>
+
+<section id="results">
+  <h2>Results on the real trip</h2>
+  <p class="lead">Every solver is run on the same shared model. "First plan" stops at the first valid itinerary; "cheapest" keeps searching with branch and bound.</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>Method</th><th>Goal</th><th>Nodes</th><th>Time</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Backtracking</td><td>First plan</td><td>5,091</td><td>0.04 s</td><td>$3,488</td></tr>
+        <tr><td>Forward checking</td><td>First plan</td><td>157</td><td>0.05 s</td><td>$3,488</td></tr>
+        <tr><td>Backtracking + B&amp;B</td><td>Cheapest</td><td>15,576</td><td>0.28 s</td><td>$3,128</td></tr>
+        <tr><td>Forward checking + B&amp;B</td><td>Cheapest</td><td>1,467</td><td>0.35 s</td><td>$3,128</td></tr>
+        <tr><td>ENHSP (PDDL planner)</td><td>Cheapest</td><td>n/a</td><td>4.5 s</td><td>$3,128</td></tr>
+        <tr><td class="small">CP-SAT · greedy baseline</td><td class="small" colspan="4">not built yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><b>Search nodes (fewer is better)</b><div id="barNodes" style="margin-top:8px"></div></div>
+    <div class="card"><b>Solve time in seconds</b><div id="barTime" style="margin-top:8px"></div></div>
+  </div>
+  <div class="note"><b>What to take from this:</b> forward checking explores about 32× fewer nodes for the first plan and about 10× fewer for the cheapest plan, but it is not faster on the clock here, because checking every unassigned variable after each choice costs time too. The problem is small, so every method is quick; ENHSP is the slowest but needs no hand-built search. All cheapest-plan solvers agree on $3,128, which also matches a brute-force check.</div>
+</section>
+
+<section id="status">
+  <h2>Where the project stands</h2>
+  <div class="grid g2">
+    <div class="card"><b class="ok">Done</b>
+      <ul class="small" style="margin:6px 0 0;padding-left:18px">
+        <li>Price data with sources (hotels and fares)</li>
+        <li>PDDL domain and problem</li>
+        <li>ENHSP baseline, optimal $3,128</li>
+        <li>Shared CSP model</li>
+        <li>Backtracking and forward checking, first-plan and cheapest versions</li>
+      </ul></div>
+    <div class="card"><b style="color:var(--amsterdam)">Still to do (from TODO.md)</b>
+      <ul class="small" style="margin:6px 0 0;padding-left:18px">
+        <li>CP-SAT solver (OR-Tools)</li>
+        <li>Decode answers into PDDL plan files and validate with VAL</li>
+        <li>Greedy baseline, toy problem, scaling and ±20% price experiments</li>
+        <li>Slides, tutorial write-up, code zip</li>
+      </ul></div>
+  </div>
+</section>
+</main>
+
+<script>
+const CITIES=['dublin','amsterdam','prague','rome','paris'];
+const NAME={dublin:'Dublin',amsterdam:'Amsterdam',prague:'Prague',rome:'Rome',paris:'Paris'};
+const HOTEL={dublin:181,amsterdam:222,prague:89,rome:264,paris:213};
+// [a,b,plane,train,bus] per person; null = no such route
+const F=[['dublin','amsterdam',82,525,null],['dublin','paris',92,420,null],['dublin','prague',124,610,260],['dublin','rome',126,1218,945],
+['prague','paris',104,85,115],['prague','rome',78,92,155],['prague','amsterdam',123,59,103],['paris','rome',126,35,160],['paris','amsterdam',105,41,60],['rome','amsterdam',225,143,255]];
+const MODES=['plane','train','bus'];
+const ICON={plane:'✈ plane',train:'🚆 train',bus:'🚌 bus'};
+function fares(a,b){for(const r of F){if((r[0]===a&&r[1]===b)||(r[0]===b&&r[1]===a)){const o={};MODES.forEach((m,i)=>{if(r[2+i]!=null)o[m]=r[2+i]});return o}}return {}}
+function cheapest(a,b){const f=fares(a,b);let best=null;for(const m in f){if(best===null||f[m]<f[best])best=m}return best}
+const col=c=>`var(--${c})`;
+
+// hotels + fare table
+document.getElementById('hotelList').innerHTML=CITIES.map(c=>`<span class="pill ${c}">${NAME[c]} $${HOTEL[c]}</span>`).join('');
+(function(){
+  let h='<table><thead><tr><th>Pair</th><th>Plane</th><th>Train</th><th>Bus</th></tr></thead><tbody>';
+  for(const r of F){h+=`<tr><td>${NAME[r[0]]} – ${NAME[r[1]]}</td>`+[2,3,4].map(i=>{
+    const vals=[r[2],r[3],r[4]].filter(x=>x!=null);const mn=Math.min(...vals);
+    return `<td style="${r[i]===mn?'font-weight:700':''}">${r[i]==null?'–':'$'+r[i]}</td>`}).join('')+'</tr>'}
+  document.getElementById('fareTable').innerHTML=h+'</tbody></table><div class="small" style="margin-top:6px">Bold = cheapest option. Doubled for two travelers in the cost.</div>';
+})();
+
+// plans
+const PLANS={
+  best:{label:'Cheapest plan',nights:['dublin',...Array(7).fill('paris'),'rome','rome','prague','prague','amsterdam'],modes:['plane','train','plane','train']},
+  first:{label:'First plan found',nights:['dublin','prague','prague','prague','paris','paris','paris','paris','rome','rome','amsterdam','amsterdam','amsterdam'],modes:['plane','plane','plane','train']}
+};
+function legsOf(n){const L=[];for(let i=0;i<n.length-1;i++)if(n[i]&&n[i+1]&&n[i]!==n[i+1])L.push(i);return L}
+function costOf(nights,modeAt){ // modeAt: index i -> mode
+  let lodging=0,fare=0;
+  nights.forEach(c=>{if(c)lodging+=HOTEL[c]});
+  for(let i=0;i<nights.length-1;i++){const a=nights[i],b=nights[i+1];
+    if(a&&b&&a!==b){const m=modeAt[i];const f=fares(a,b)[m];if(f!=null)fare+=2*f}}
+  return {lodging,fare,total:lodging+fare};
+}
+function planModes(p){const m={};legsOf(p.nights).forEach((i,k)=>m[i]=p.modes[k]);return m}
+
+// ===== trip view
+function renderTrip(key){
+  const p=PLANS[key],mm=planModes(p),c=costOf(p.nights,mm);
+  // blocks
+  const blocks=[];p.nights.forEach((ci,i)=>{if(!blocks.length||blocks[blocks.length-1].c!==ci)blocks.push({c:ci,n:0});blocks[blocks.length-1].n++});
+  let h=`<div class="tl">${blocks.map(b=>`<div style="flex:${b.n};background:${col(b.c)}">${NAME[b.c]}<span>${b.n} night${b.n>1?'s':''}</span></div>`).join('')}</div>`;
+  h+=`<div class="ticks">${p.nights.map((_,i)=>`<div>${i+1}</div>`).join('')}</div><div class="small" style="margin:2px 0 0">Nights 1–13; day 14 is the flight home from Amsterdam.</div>`;
+  const L=legsOf(p.nights);
+  h+='<div class="legs">'+L.map(i=>{const a=p.nights[i],b=p.nights[i+1],m=mm[i],f=fares(a,b)[m];
+    return `<div class="leg"><span class="small">Night ${i+1}→${i+2}</span><br><b>${NAME[a]} → ${NAME[b]}</b><br>${ICON[m]} · $${f} × 2 = <b>$${2*f}</b></div>`}).join('')+'</div>';
+  const pct=x=>(100*x/c.total).toFixed(1);
+  h+=`<div class="grid g2"><div><b class="big">$${c.total.toLocaleString()}</b> <span class="small">total for two</span>
+  <div class="stack"><div style="width:${pct(c.lodging)}%;background:var(--paris)"></div><div style="width:${pct(c.fare)}%;background:var(--amsterdam)"></div></div>
+  <div class="small" style="margin-top:6px"><span style="color:var(--paris)">■</span> Lodging $${c.lodging.toLocaleString()} &nbsp; <span style="color:var(--amsterdam)">■</span> Transport $${c.fare.toLocaleString()}</div></div>
+  <div class="small">${key==='best'
+    ?'Paris gets 7 nights (rule 6) and Dublin and Amsterdam only 1 each. Expensive Rome is kept to the 2 required nights. This is the optimum, confirmed by ENHSP and by brute force.'
+    :'Valid on all 8 rules, but it spends 3 nights in Amsterdam ($222) and takes costlier legs (Rome→Amsterdam train $143 each, Prague→Paris plane). Plain backtracking returns this one first because it tries cities in a fixed order.'}</div></div>`;
+  document.getElementById('tripView').innerHTML=h;
+  document.getElementById('btnBest').classList.toggle('on',key==='best');
+  document.getElementById('btnFirst').classList.toggle('on',key==='first');
+}
+document.getElementById('btnBest').onclick=()=>renderTrip('best');
+document.getElementById('btnFirst').onclick=()=>renderTrip('first');
+renderTrip('best');
+
+// ===== builder
+let bN=Array(13).fill(null),bM={};
+function load(p){bN=[...p.nights];bM=planModes(p);renderB()}
+document.getElementById('pBest').onclick=()=>load(PLANS.best);
+document.getElementById('pFirst').onclick=()=>load(PLANS.first);
+document.getElementById('pClear').onclick=()=>{bN=Array(13).fill(null);bM={};renderB()};
+function fixModes(){ // keep valid modes, default to cheapest
+  for(let i=0;i<12;i++){const a=bN[i],b=bN[i+1];
+    if(a&&b&&a!==b){const f=fares(a,b);if(!bM[i]||f[bM[i]]==null)bM[i]=cheapest(a,b)}else delete bM[i]}}
+function renderB(){
+  fixModes();
+  document.getElementById('bNights').innerHTML=bN.map((c,i)=>c?`<div class="cell" style="background:${col(c)}" data-i="${i}">${i+1}<small>${NAME[c].slice(0,6)}</small></div>`:`<div class="cell empty" data-i="${i}">${i+1}<small>—</small></div>`).join('');
+  document.getElementById('bLegs').innerHTML=Array.from({length:13},(_,i)=>{
+    if(i===12)return '<div></div>';
+    if(bM[i])return `<div class="legbtn" data-l="${i}" style="color:var(--ink);border-style:solid" title="${NAME[bN[i]]} → ${NAME[bN[i+1]]}">${{plane:'✈',train:'🚆',bus:'🚌'}[bM[i]]}</div>`;
+    return '<div class="legbtn" style="border:0"></div>'}).join('');
+  document.querySelectorAll('#bNights .cell').forEach(e=>e.onclick=()=>{const i=+e.dataset.i;const k=bN[i]?CITIES.indexOf(bN[i]):-1;bN[i]=k===4?null:CITIES[k+1];renderB()});
+  document.querySelectorAll('#bLegs .legbtn[data-l]').forEach(e=>e.onclick=()=>{const i=+e.dataset.l;const opts=Object.keys(fares(bN[i],bN[i+1]));bM[i]=opts[(opts.indexOf(bM[i])+1)%opts.length];renderB()});
+  const c=costOf(bN,bM);
+  document.getElementById('bCost').textContent='$'+c.total.toLocaleString();
+  const mt=document.getElementById('bMeter');mt.classList.toggle('over',c.total>3500);mt.firstElementChild.style.width=Math.min(100,c.total/35)+'%';
+  document.getElementById('bBreak').textContent=`Lodging $${c.lodging.toLocaleString()} + transport $${c.fare.toLocaleString()}`;
+  // checks
+  const full=bN.every(Boolean);
+  const cnt={};CITIES.forEach(x=>cnt[x]=bN.filter(y=>y===x).length);
+  let blocksOk=true;{const seen=new Set();let cur=null;bN.forEach(x=>{if(!x)return;if(x!==cur){if(seen.has(x))blocksOk=false;if(cur)seen.add(cur);cur=x}})}
+  const allVisited=CITIES.every(x=>cnt[x]>0);
+  const parisMost=CITIES.every(x=>x==='paris'||cnt[x]<cnt.paris);
+  const R=[
+    ['1. All 13 nights planned',full],
+    ['2. Night 1 in Dublin',bN[0]==='dublin'],
+    ['3. Night 13 in Amsterdam',bN[12]==='amsterdam'],
+    ['4. Each city once, in one block',blocksOk&&allVisited],
+    ['5. Within $3,500 budget',full&&c.total<=3500],
+    ['6. Paris has the most nights',parisMost],
+    ['7. At most 1 night in Dublin',cnt.dublin<=1],
+    ['8. Rome on nights 9 and 10',bN[8]==='rome'&&bN[9]==='rome']];
+  document.getElementById('bChecks').innerHTML=R.map(r=>`<li class="${r[1]?'ok':'bad'}">${r[1]?'✓':'✗'} ${r[0]}</li>`).join('')+
+    `<li style="font-weight:700" class="${R.every(r=>r[1])?'ok':'bad'}">${R.every(r=>r[1])?'Valid itinerary!'+(c.total===3128?' It is the optimum.':''):'Not valid yet'}</li>`;
+}
+renderB();
+
+// ===== domain demo
+const VARS=Array.from({length:13},(_,i)=>i+1);
+let asg={},mode='bt';
+const count=(a,c)=>Object.values(a).filter(x=>x===c).length;
+const CONS=[
+ a=>a[1]===undefined||a[1]==='dublin',
+ a=>a[13]===undefined||a[13]==='amsterdam',
+ a=>a[9]===undefined||a[9]==='rome',
+ a=>a[10]===undefined||a[10]==='rome',
+ a=>count(a,'dublin')<=1,
+ a=>{const seen=new Set();let cur=null;for(const v of VARS){const c=a[v];if(!c)continue;if(c!==cur){if(seen.has(c))return false;if(cur)seen.add(cur);cur=c}}return true},
+ a=>{const un=VARS.filter(v=>!a[v]).length;let z=0;for(const c of CITIES)if(count(a,c)===0){z++;if(z>un)return false}return true},
+ a=>{const un=VARS.filter(v=>!a[v]).length;const best=count(a,'paris')+un;return CITIES.every(c=>c==='paris'||count(a,c)<best)}
+];
+const ok=a=>CONS.every(f=>f(a));
+function domainOf(v,pruneOn){return CITIES.filter(c=>{if(!pruneOn)return true;const t={...asg,[v]:c};return ok(t)})}
+function nextVar(){return VARS.find(v=>!asg[v])}
+function renderD(){
+  const fc=mode==='fc',nv=nextVar();
+  let wiped=false,removed=0;
+  const cols=VARS.map(v=>{
+    const dom=domainOf(v,fc&&!asg[v]);
+    if(!asg[v]&&dom.length===0)wiped=true;
+    removed+=5-dom.length;
+    let chips;
+    if(asg[v])chips=CITIES.map(c=>c===asg[v]?`<div class="dchip set" style="background:${col(c)}">${NAME[c].slice(0,3)}</div>`:`<div class="dchip pruned">${NAME[c].slice(0,3)}</div>`).join('');
+    else chips=CITIES.map(c=>{const live=dom.includes(c);return `<div class="dchip ${live?'':'pruned'} ${live&&v===nv?'pick':''}" style="background:${col(c)}" data-v="${v}" data-c="${c}">${NAME[c].slice(0,3)}</div>`}).join('');
+    return `<div class="dcol ${v===nv?'next':''}"><div class="h">n${v}</div>${chips}</div>`}).join('');
+  document.getElementById('domGrid').innerHTML=cols;
+  document.querySelectorAll('.dchip.pick').forEach(e=>e.onclick=()=>pick(+e.dataset.v,e.dataset.c));
+  document.getElementById('dStats').textContent=fc?`Values pruned so far: ${removed}`:'No pruning in this mode';
+  const n=Object.keys(asg).length;
+  const m=document.getElementById('dMsg');
+  if(n===13)m.innerHTML='<span class="ok">All 13 nights assigned: a complete itinerary (modes and budget not shown).</span>';
+  else if(fc&&wiped)m.innerHTML='<span class="bad">A night has no values left: dead end detected now. Reset or step back by clicking Reset.</span>';
+  else if(!m.dataset.keep)m.textContent=nv?`Next: choose a city for night ${nv}.`:'';
+  delete m.dataset.keep;
+  document.getElementById('dExplain').innerHTML=fc
+    ?'<b>Forward checking:</b> after each choice, every still-open night is checked and impossible cities are crossed out. Assign Dublin to night 1 and watch Dublin vanish from nights 2–13, while nights 9 and 10 collapse to Rome and night 13 to Amsterdam. Dead ends show up immediately.'
+    :'<b>Plain backtracking:</b> nothing is crossed out ahead of time. A bad choice (say Dublin on night 2) is only noticed when you try it, and a doomed partial plan may be extended many steps before the search is forced to back up. This is why it needs many more nodes.';
+}
+function pick(v,c){
+  const t={...asg,[v]:c};
+  const m=document.getElementById('dMsg');
+  if(!ok(t)){m.dataset.keep=1;m.innerHTML=`<span class="bad">Conflict: ${NAME[c]} on night ${v} breaks a rule, so the search would backtrack here (this is one wasted node).</span>`;renderD();return}
+  asg=t;renderD();
+}
+document.getElementById('dReset').onclick=()=>{asg={};renderD()};
+document.getElementById('mBT').onclick=()=>{mode='bt';document.getElementById('mBT').classList.add('on');document.getElementById('mFC').classList.remove('on');renderD()};
+document.getElementById('mFC').onclick=()=>{mode='fc';document.getElementById('mFC').classList.add('on');document.getElementById('mBT').classList.remove('on');renderD()};
+renderD();
+
+// ===== bars
+function bars(id,rows,fmt){
+  const mx=Math.max(...rows.map(r=>r[1]));
+  document.getElementById(id).innerHTML=rows.map(r=>`<div class="barrow"><span>${r[0]}</span><div><div class="bar ${r[2]}" style="width:${Math.max(1.5,100*r[1]/mx)}%"></div></div><span>${fmt(r[1])}</span></div>`).join('');
+}
+bars('barNodes',[['BT, first plan',5091,''],['FC, first plan',157,'fc'],['BT, cheapest',15576,''],['FC, cheapest',1467,'fc']],v=>v.toLocaleString());
+bars('barTime',[['BT, first plan',.04,''],['FC, first plan',.05,'fc'],['BT, cheapest',.28,''],['FC, cheapest',.35,'fc'],['ENHSP',4.5,'mute']],v=>v+' s');
+</script>
+</body>
+</html>
