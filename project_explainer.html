@@ -99,10 +99,10 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
 <header class="hero">
   <div class="tag">Final project · AI planning</div>
   <h1>Planning a 14-day European vacation</h1>
-  <p class="sub">The same trip-planning problem is written once in PDDL, then solved by a planner and by three flavours of constraint search. Scroll down, or use the links, to see the trip, the rules, how the search works and how the methods compare.</p>
+  <p class="sub">The same trip-planning problem is written once in PDDL, then solved four ways: a PDDL planner (ENHSP) and three constraint searches (backtracking, forward checking, CP-SAT). Scroll down, or use the links, to see the trip, the rules, how the search works and how the methods compare.</p>
 </header>
 <nav><div>
-  <a href="#overview">Big picture</a><a href="#rules">The rules</a><a href="#trip">The answer</a><a href="#builder">Try it yourself</a><a href="#csp">How the CSP works</a><a href="#results">Results</a><a href="#status">Status</a>
+  <a href="#overview">Big picture</a><a href="#rules">The rules</a><a href="#trip">The answer</a><a href="#builder">Try it yourself</a><a href="#csp">How the CSP works</a><a href="#results">Results</a><a href="#path">Path to the optimum</a><a href="#scaling">Scaling</a><a href="#status">Status</a>
 </div></nav>
 
 <main>
@@ -118,14 +118,14 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
     <div class="node" style="flex:2 1 280px"><span class="tag">Step 3 · solve (same problem, different solvers)</span>
       <b>Planner vs. CSP</b>
       <span class="small"><b style="display:inline;color:var(--ink)">Baseline:</b> ENHSP planner reads the PDDL directly.<br>
-      <b style="display:inline;color:var(--ink)">CSP:</b> <code>csp_model.py</code> reads the same PDDL via unified-planning and builds variables and constraints, solved by backtracking, forward checking (and CP-SAT, planned).</span></div>
+      <b style="display:inline;color:var(--ink)">CSP:</b> <code>csp_model.py</code> reads the same PDDL via unified-planning and builds variables and constraints, solved by backtracking, forward checking and CP-SAT (Google OR-Tools).</span></div>
     <div class="arrow">→</div>
     <div class="node"><span class="tag">Step 4 · check</span><b>VAL validator</b><span class="small">Confirms a plan is legal for the PDDL and costs what the solver claims.</span></div>
   </div>
   <div class="grid g3" style="margin-top:14px">
     <div class="card"><div class="big">$3,128</div><div class="small">cheapest valid plan, found by ENHSP and by both branch-and-bound CSP solvers</div></div>
     <div class="card"><div class="big">13 + 12</div><div class="small">CSP variables: a city for each of 13 nights, a transport mode for each of 12 gaps between nights</div></div>
-    <div class="card"><div class="big">1,467 vs 15,576</div><div class="small">search nodes to find the cheapest plan: forward checking vs plain backtracking</div></div>
+    <div class="card"><div class="big">4 of 4 agree</div><div class="small">backtracking, forward checking, CP-SAT and ENHSP all prove $3,128 is optimal</div></div>
   </div>
 </section>
 
@@ -214,44 +214,72 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
 
 <section id="results">
   <h2>Results on the real trip</h2>
-  <p class="lead">Every solver is run on the same shared model. "First plan" stops at the first valid itinerary; "cheapest" keeps searching with branch and bound.</p>
+  <p class="lead">All four solvers minimise the same cost under the same rules (numbers from <code>csp/search_comparison.md</code>). The units differ: a "node" is one value tried for backtracking and forward checking, a branch for CP-SAT, an expanded state for ENHSP. Compare loosely.</p>
   <div class="card">
     <table>
-      <thead><tr><th>Method</th><th>Goal</th><th>Nodes</th><th>Time</th><th>Cost</th></tr></thead>
+      <thead><tr><th>Metric</th><th>Backtracking + B&amp;B</th><th>Forward checking + B&amp;B</th><th>CP-SAT</th><th>ENHSP</th></tr></thead>
       <tbody>
-        <tr><td>Backtracking</td><td>First plan</td><td>5,091</td><td>0.04 s</td><td>$3,488</td></tr>
-        <tr><td>Forward checking</td><td>First plan</td><td>157</td><td>0.05 s</td><td>$3,488</td></tr>
-        <tr><td>Backtracking + B&amp;B</td><td>Cheapest</td><td>15,576</td><td>0.28 s</td><td>$3,128</td></tr>
-        <tr><td>Forward checking + B&amp;B</td><td>Cheapest</td><td>1,467</td><td>0.35 s</td><td>$3,128</td></tr>
-        <tr><td>ENHSP (PDDL planner)</td><td>Cheapest</td><td>n/a</td><td>4.5 s</td><td>$3,128</td></tr>
-        <tr><td class="small">CP-SAT · greedy baseline</td><td class="small" colspan="4">not built yet</td></tr>
+        <tr><td>Cheapest cost (proved optimal)</td><td>$3,128</td><td>$3,128</td><td>$3,128</td><td>$3,128</td></tr>
+        <tr><td>Search effort in total</td><td>15,576</td><td>1,467</td><td>819</td><td>456</td></tr>
+        <tr><td>Effort until the first plan</td><td>5,091</td><td>157</td><td>809</td><td>456</td></tr>
+        <tr><td>Plans found on the way</td><td>7</td><td>7</td><td>2</td><td>1</td></tr>
+        <tr><td>Backtracks / conflicts</td><td>3,507</td><td>994</td><td>4</td><td>n/a</td></tr>
+        <tr><td>Search time</td><td>0.16 s</td><td>0.46 s</td><td>0.04 s</td><td>0.49 s (1.1 s with Java start-up)</td></tr>
       </tbody>
     </table>
   </div>
   <div class="grid g2" style="margin-top:14px">
-    <div class="card"><b>Search nodes (fewer is better)</b><div id="barNodes" style="margin-top:8px"></div></div>
-    <div class="card"><b>Solve time in seconds</b><div id="barTime" style="margin-top:8px"></div></div>
+    <div class="card"><b>Search effort in total (fewer is better)</b><div id="barNodes" style="margin-top:8px"></div></div>
+    <div class="card"><b>Search time in seconds</b><div id="barTime" style="margin-top:8px"></div></div>
   </div>
-  <div class="note"><b>What to take from this:</b> forward checking explores about 32× fewer nodes for the first plan and about 10× fewer for the cheapest plan, but it is not faster on the clock here, because checking every unassigned variable after each choice costs time too. The problem is small, so every method is quick; ENHSP is the slowest but needs no hand-built search. All cheapest-plan solvers agree on $3,128, which also matches a brute-force check.</div>
+  <div class="note"><b>What to take from this:</b> forward checking tries about 10.6× fewer values than backtracking (1,467 vs 15,576) and reaches its first plan 32× sooner, but each step costs more because it prunes every open night, so it is slower on the clock (0.46 s vs 0.16 s). CP-SAT is fastest, helped by a lower bound of $2,966 that steers it towards cheap plans early. ENHSP searches differently (A* over partial itineraries) and returns only the optimal plan; most of its 1.1 s is Java start-up and grounding.</div>
+</section>
+
+<section id="path">
+  <h2>The path to the optimum</h2>
+  <p class="lead">The branch-and-bound searches find a valid plan, then keep finding cheaper ones. Pick a solver to see which plans it found and how much work it had done by then. CP-SAT and ENHSP skip most of the intermediate plans.</p>
+  <div class="card">
+    <div class="row" id="pathBtns"></div>
+    <div id="pathView"></div>
+    <div class="small" id="pathNote" style="margin-top:10px"></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><b>Which rules did the work?</b>
+      <p class="small" style="margin:4px 0 8px">Candidate values ruled out per constraint. Backtracking discovers a violation only when it tries the value; forward checking removes it ahead of time.</p>
+      <div id="barCons"></div></div>
+    <div class="card"><b>Reading the numbers</b>
+      <p class="small" style="margin:6px 0 0">The "no returning to a city" rule (<code>unbroken_blocks</code>) does most of the pruning: 8,788 of backtracking's 12,069 rejected values. Overall forward checking prunes 2,744 values against 12,069 rejected by backtracking, which is where its saving comes from. Its biggest wins are on the Rome rules (nights 9 and 10: 852 vs 3), since it removes every non-Rome city from those nights right away. The budget rule is the one that forward checking uses <i>more</i> (512 vs 197), because it checks the running cost before each step.</p></div>
+  </div>
+</section>
+
+<section id="scaling">
+  <h2>When does each method break?</h2>
+  <p class="lead">The <code>experiments/</code> folder generates harder trips (longer, more cities, fewer routes, noisier prices, tighter budgets) and runs every solver on each, with a 20-second limit. Each problem's budget is 1.12× its own cheapest cost, like the real trip. These are the findings written in the tutorial notebook; the raw results file is not in the repo.</p>
+  <div class="grid g3">
+    <div class="card"><b>CP-SAT keeps going</b><p class="small" style="margin:6px 0 0">In the quick run it solved every generated problem in under 0.2 seconds.</p></div>
+    <div class="card"><b>The others stall at 8 cities</b><p class="small" style="margin:6px 0 0">Backtracking, forward checking and ENHSP all ran out of time at 8 cities, where CP-SAT took 0.15 s.</p></div>
+    <div class="card"><b>Pruning can backfire</b><p class="small" style="margin:6px 0 0">On a 25-night trip forward checking took 10.9 s against 1.6 s for plain backtracking: fewer nodes, but each costs more.</p></div>
+  </div>
+  <div class="note">With the budget set below $3,128, every solver proved that no plan exists, so they agree on infeasible problems too. Experiment code was largely AI-generated, as the notebook's disclosure says.</div>
 </section>
 
 <section id="status">
   <h2>Where the project stands</h2>
   <div class="grid g2">
-    <div class="card"><b class="ok">Done</b>
+    <div class="card"><b class="ok">In the repo</b>
       <ul class="small" style="margin:6px 0 0;padding-left:18px">
-        <li>Price data with sources (hotels and fares)</li>
-        <li>PDDL domain and problem</li>
-        <li>ENHSP baseline, optimal $3,128</li>
-        <li>Shared CSP model</li>
-        <li>Backtracking and forward checking, first-plan and cheapest versions</li>
+        <li>Price data with sources, PDDL domain and problem</li>
+        <li>ENHSP baseline (optimal $3,128)</li>
+        <li>Shared CSP model, backtracking and forward checking (first-plan and cheapest versions), CP-SAT</li>
+        <li><code>csp/compare_searches.py</code> and its report: effort, path to the optimum, per-rule pruning</li>
+        <li><code>experiments/</code>: instance generator and scaling harness</li>
+        <li><code>tutorial.ipynb</code>: the full walk-through with an existing-work section and AI-use log</li>
       </ul></div>
-    <div class="card"><b style="color:var(--amsterdam)">Still to do (from TODO.md)</b>
+    <div class="card"><b style="color:var(--amsterdam)">Worth knowing</b>
       <ul class="small" style="margin:6px 0 0;padding-left:18px">
-        <li>CP-SAT solver (OR-Tools)</li>
-        <li>Decode answers into PDDL plan files and validate with VAL</li>
-        <li>Greedy baseline, toy problem, scaling and ±20% price experiments</li>
-        <li>Slides, tutorial write-up, code zip</li>
+        <li><code>TODO.md</code> is now git-ignored, so I could not check what is left; the presentation slides and the final tutorial submission are not visible in the repo.</li>
+        <li>The raw experiment results are not committed, so the scaling findings come from the notebook text.</li>
+        <li>The greedy baseline from the old plan does not appear in the notebook's comparison.</li>
       </ul></div>
   </div>
 </section>
@@ -419,8 +447,29 @@ function bars(id,rows,fmt){
   const mx=Math.max(...rows.map(r=>r[1]));
   document.getElementById(id).innerHTML=rows.map(r=>`<div class="barrow"><span>${r[0]}</span><div><div class="bar ${r[2]}" style="width:${Math.max(1.5,100*r[1]/mx)}%"></div></div><span>${fmt(r[1])}</span></div>`).join('');
 }
-bars('barNodes',[['BT, first plan',5091,''],['FC, first plan',157,'fc'],['BT, cheapest',15576,''],['FC, cheapest',1467,'fc']],v=>v.toLocaleString());
-bars('barTime',[['BT, first plan',.04,''],['FC, first plan',.05,'fc'],['BT, cheapest',.28,''],['FC, cheapest',.35,'fc'],['ENHSP',4.5,'mute']],v=>v+' s');
+bars('barNodes',[['Backtracking',15576,''],['Forward checking',1467,'fc'],['CP-SAT (branches)',819,'mute'],['ENHSP (states)',456,'mute']],v=>v.toLocaleString());
+bars('barTime',[['Backtracking',.16,''],['Forward checking',.46,'fc'],['CP-SAT',.04,'mute'],['ENHSP',.49,'mute']],v=>v+' s');
+bars('barCons',[['unbroken_blocks (BT)',8788,''],['unbroken_blocks (FC)',1177,'fc'],['rome night 9 (BT)',852,''],['rome night 9 (FC)',3,'fc'],['budget (BT)',197,''],['budget (FC)',512,'fc']],v=>v.toLocaleString());
+
+// path to optimum
+const PATH=[[3488,5091,157,null,null],[3470,5107,162,null,null],[3306,5116,165,null,null],[3268,5165,179,809,null],[3230,14815,1214,null,null],[3179,15221,1345,null,null],[3128,15458,1431,817,456]];
+const SOL=[['Backtracking',1,'values tried'],['Forward checking',2,'values tried'],['CP-SAT',3,'branches'],['ENHSP',4,'states expanded']];
+let curSol=0;
+function renderPath(){
+  const [name,ix,unit]=SOL[curSol];
+  document.getElementById('pathBtns').innerHTML=SOL.map((x,i)=>`<button class="${i===curSol?'on':''}" data-i="${i}">${x[0]}</button>`).join('');
+  document.querySelectorAll('#pathBtns button').forEach(b=>b.onclick=()=>{curSol=+b.dataset.i;renderPath()});
+  const rows=PATH.filter(r=>r[ix]!=null);
+  const mx=Math.max(...rows.map(r=>r[ix]));
+  document.getElementById('pathView').innerHTML=`<table><thead><tr><th>Plan cost</th><th>Effort when found (${unit})</th><th></th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td><b>$${r[0].toLocaleString()}</b>${r[0]===3128?' <span class="ok">optimal</span>':''}</td><td>${r[ix].toLocaleString()}</td><td style="width:50%"><div class="bar ${r[0]===3128?'fc':''}" style="height:12px;width:${Math.max(2,100*r[ix]/mx)}%"></div></td></tr>`).join('')+'</tbody></table>';
+  document.getElementById('pathNote').textContent=[
+    'Seven plans, each cheaper than the last. The first one ($3,488) is found after 5,091 values; the optimum only after 15,458.',
+    'Same seven plans, but about ten times less effort, because pruning keeps it out of dead ends.',
+    'Only two plans: a first one at $3,268 and then the optimum. Its lower bound ($2,966) lets it skip the in-between plans.',
+    'A* returns only the optimal plan, after expanding 456 states and discarding 2,318 dead ends.'][curSol];
+}
+renderPath();
 </script>
 </body>
 </html>
