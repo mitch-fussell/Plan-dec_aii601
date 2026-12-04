@@ -102,7 +102,7 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
   <p class="sub">The same trip-planning problem is written once in PDDL, then solved four ways: a PDDL planner (ENHSP) and three constraint searches (backtracking, forward checking, CP-SAT). Scroll down, or use the links, to see the trip, the rules, how the search works and how the methods compare.</p>
 </header>
 <nav><div>
-  <a href="#overview">Big picture</a><a href="#rules">The rules</a><a href="#trip">The answer</a><a href="#builder">Try it yourself</a><a href="#csp">How the CSP works</a><a href="#results">Results</a><a href="#path">Path to the optimum</a><a href="#scaling">Scaling</a><a href="#status">Status</a>
+  <a href="#overview">Big picture</a><a href="#rules">The rules</a><a href="#trip">The answer</a><a href="#builder">Try it yourself</a><a href="#csp">How the CSP works</a><a href="#results">Results</a><a href="#path">Path to the optimum</a><a href="#scaling">Scaling</a><a href="#notebook">Notebook</a><a href="#status">Status</a>
 </div></nav>
 
 <main>
@@ -158,11 +158,11 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
 
 <section id="trip">
   <h2>The answer: the cheapest valid itinerary</h2>
-  <p class="lead">The cheapest plan spends a lot of time in Paris (rule 6) and takes a cheap train from Paris to Rome. The first plan the simple search finds is also valid, but costs $360 more.</p>
+  <p class="lead">The cheapest plan spends a lot of time in Paris (rule 6) and takes a cheap train from Paris to Rome. The first valid plan the searches stumble on is also valid, but costs $360 more; branch and bound then keeps improving on it.</p>
   <div class="card">
     <div class="row">
       <button id="btnBest" class="on">Cheapest plan · $3,128</button>
-      <button id="btnFirst">First plan found · $3,488</button>
+      <button id="btnFirst">First plan found on the way · $3,488</button>
     </div>
     <div id="tripView"></div>
   </div>
@@ -237,7 +237,7 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
 
 <section id="path">
   <h2>The path to the optimum</h2>
-  <p class="lead">The branch-and-bound searches find a valid plan, then keep finding cheaper ones. Pick a solver to see which plans it found and how much work it had done by then. CP-SAT and ENHSP skip most of the intermediate plans.</p>
+  <p class="lead">Our goal is the cheapest plan, so both hand-written searches use branch and bound: they find a valid plan, then keep going and find cheaper ones, stopping only when the best is proven optimal. Pick a solver to see which plans it found and how much work it had done by then. CP-SAT and ENHSP skip most of the intermediate plans.</p>
   <div class="card">
     <div class="row" id="pathBtns"></div>
     <div id="pathView"></div>
@@ -263,6 +263,25 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
   <div class="note">With the budget set below $3,128, every solver proved that no plan exists, so they agree on infeasible problems too. Experiment code was largely AI-generated, as the notebook's disclosure says.</div>
 </section>
 
+<section id="notebook">
+  <h2>The tutorial notebook, in order</h2>
+  <p class="lead"><code>tutorial.ipynb</code> now follows one goal: the cheapest plan. The first-plan-only searches were removed from it. Its 12 sections map to this page like so.</p>
+  <div class="card">
+    <table>
+      <tbody>
+        <tr><td>1–3</td><td>The problem, setup, and the CSV data</td></tr>
+        <tr><td>4–5</td><td>The PDDL files and the ENHSP baseline</td></tr>
+        <tr><td>6</td><td>From PDDL to a CSP: variables, domains, constraints</td></tr>
+        <tr><td>7</td><td>A search-trace helper that logs plans, backtracks and which rule rejected what</td></tr>
+        <tr><td>8–10</td><td>Backtracking + B&amp;B, forward checking + B&amp;B, CP-SAT</td></tr>
+        <tr><td>11</td><td>Side-by-side comparison of the four solvers</td></tr>
+        <tr><td>12</td><td>Scaling experiments, summary, and an Existing Work section (travel-planning papers, plus Do &amp; Kambhampati 2001 on planning as CSP)</td></tr>
+      </tbody>
+    </table>
+    <div class="small" style="margin-top:8px">The notebook also carries "AI Disclosure" notes: the CSV gathering, the CP-SAT translation, the trace helper and the experiment code were AI-assisted.</div>
+  </div>
+</section>
+
 <section id="status">
   <h2>Where the project stands</h2>
   <div class="grid g2">
@@ -273,7 +292,7 @@ code{background:color-mix(in srgb,var(--mute) 18%,transparent);padding:1px 5px;b
         <li>Shared CSP model, backtracking and forward checking (first-plan and cheapest versions), CP-SAT</li>
         <li><code>csp/compare_searches.py</code> and its report: effort, path to the optimum, per-rule pruning</li>
         <li><code>experiments/</code>: instance generator and scaling harness</li>
-        <li><code>tutorial.ipynb</code>: the full walk-through with an existing-work section and AI-use log</li>
+        <li><code>tutorial.ipynb</code>: the full walk-through (now cheapest-plan only), with an Existing Work section and AI disclosures</li>
       </ul></div>
     <div class="card"><b style="color:var(--amsterdam)">Worth knowing</b>
       <ul class="small" style="margin:6px 0 0;padding-left:18px">
@@ -339,7 +358,7 @@ function renderTrip(key){
   <div class="small" style="margin-top:6px"><span style="color:var(--paris)">■</span> Lodging $${c.lodging.toLocaleString()} &nbsp; <span style="color:var(--amsterdam)">■</span> Transport $${c.fare.toLocaleString()}</div></div>
   <div class="small">${key==='best'
     ?'Paris gets 7 nights (rule 6) and Dublin and Amsterdam only 1 each. Expensive Rome is kept to the 2 required nights. This is the optimum, confirmed by ENHSP and by brute force.'
-    :'Valid on all 8 rules, but it spends 3 nights in Amsterdam ($222) and takes costlier legs (Rome→Amsterdam train $143 each, Prague→Paris plane). Plain backtracking returns this one first because it tries cities in a fixed order.'}</div></div>`;
+    :'Valid on all 8 rules, but it spends 3 nights in Amsterdam ($222) and takes costlier legs (Rome→Amsterdam train $143 each, Prague→Paris plane). Backtracking and forward checking both reach this plan first because they try cities in a fixed order; branch and bound then keeps searching.'}</div></div>`;
   document.getElementById('tripView').innerHTML=h;
   document.getElementById('btnBest').classList.toggle('on',key==='best');
   document.getElementById('btnFirst').classList.toggle('on',key==='first');
